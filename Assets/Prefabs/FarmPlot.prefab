@@ -117,7 +117,7 @@ GameObject:
   - component: {fileID: 2540269023554516603}
   - component: {fileID: 321476879808809674}
   - component: {fileID: 9056098439244025516}
-  - component: {fileID: 5442771355120370486}
+  - component: {fileID: 4565524344046678834}
   m_Layer: 0
   m_Name: FarmPlot
   m_TagString: Untagged
@@ -212,7 +212,7 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5442771355120370486
+--- !u!114 &4565524344046678834
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -229,17 +229,17 @@ MonoBehaviour:
   - cropName: "\u5C0F\u9EA5"
     growTime: 5
     coinReward: 10
-    readyColor: {r: 0.5283019, g: 0.5283019, b: 0, a: 1}
+    readyColor: {r: 0.8962264, g: 0.68772876, b: 0, a: 0}
     maxScale: {x: 0.5, y: 0.5, z: 0.5}
   - cropName: "\u863F\u8514"
     growTime: 10
     coinReward: 25
-    readyColor: {r: 0.6509434, g: 0.37236595, b: 0.18115878, a: 1}
+    readyColor: {r: 1, g: 0.50980395, b: 0.19339621, a: 0}
     maxScale: {x: 0.7, y: 0.7, z: 0.7}
   - cropName: "\u5357\u74DC"
     growTime: 20
     coinReward: 60
-    readyColor: {r: 1, g: 0.48675776, b: 0, a: 0}
+    readyColor: {r: 1, g: 0.65705234, b: 0, a: 0}
     maxScale: {x: 1, y: 1, z: 1}
   selectedCrop: 0
   cropVisual: {fileID: 3328927957341663808}

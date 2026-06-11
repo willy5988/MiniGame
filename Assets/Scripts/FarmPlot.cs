@@ -15,10 +15,8 @@ public class FarmPlot : MonoBehaviour
         public Vector3 maxScale;
     }
 
-    [Header("作物種類 (點擊農地用 Z 切換)")]
     public CropType[] cropTypes;
     public int selectedCrop = 0;
-
     public GameObject cropVisual;
 
     private float timer = 0f;
@@ -41,25 +39,13 @@ public class FarmPlot : MonoBehaviour
 
     void Update()
     {
-        // Z 鍵切換作物種類（僅在 Empty 狀態）
-        if (state == CropState.Empty && Input.GetKeyDown(KeyCode.Z))
-        {
-            if (cropTypes.Length > 0)
-                selectedCrop = (selectedCrop + 1) % cropTypes.Length;
-            Debug.Log("選擇作物: " + cropTypes[selectedCrop].cropName);
-        }
-
         if (state != CropState.Growing) return;
-
         timer += Time.deltaTime;
         CropType ct = cropTypes[selectedCrop];
         float t = Mathf.Clamp01(timer / ct.growTime);
-
         if (cropVisual != null)
             cropVisual.transform.localScale = Vector3.Lerp(Vector3.one * 0.1f, ct.maxScale, t);
-
         SetPlotColor(Color.Lerp(ColGrowing, ct.readyColor, t));
-
         if (timer >= ct.growTime)
         {
             state = CropState.Ready;
@@ -67,31 +53,33 @@ public class FarmPlot : MonoBehaviour
         }
     }
 
-    void OnMouseDown()
+    // 由 ToolController 呼叫播種
+    public bool TryPlant(int cropIndex)
     {
-        if (cropTypes == null || cropTypes.Length == 0) return;
+        if (state != CropState.Empty) return false;
+        selectedCrop = Mathf.Clamp(cropIndex, 0, cropTypes.Length - 1);
+        state = CropState.Growing;
+        timer = 0f;
+        SetPlotColor(ColGrowing);
+        if (cropVisual != null)
+        {
+            cropVisual.SetActive(true);
+            cropVisual.transform.localScale = Vector3.one * 0.1f;
+            if (cropRenderer != null)
+                cropRenderer.material.color = cropTypes[selectedCrop].readyColor;
+        }
+        return true;
+    }
 
-        if (state == CropState.Empty)
-        {
-            state = CropState.Growing;
-            timer = 0f;
-            SetPlotColor(ColGrowing);
-            if (cropVisual != null)
-            {
-                cropVisual.SetActive(true);
-                cropVisual.transform.localScale = Vector3.one * 0.1f;
-                // 作物顏色
-                if (cropRenderer != null)
-                    cropRenderer.material.color = cropTypes[selectedCrop].readyColor;
-            }
-        }
-        else if (state == CropState.Ready)
-        {
-            GameManager.instance.AddCoins(cropTypes[selectedCrop].coinReward);
-            state = CropState.Empty;
-            SetPlotColor(ColEmpty);
-            if (cropVisual != null) cropVisual.SetActive(false);
-        }
+    // 由 ToolController 呼叫收成
+    public bool TryHarvest()
+    {
+        if (state != CropState.Ready) return false;
+        GameManager.instance.AddCoins(cropTypes[selectedCrop].coinReward);
+        state = CropState.Empty;
+        SetPlotColor(ColEmpty);
+        if (cropVisual != null) cropVisual.SetActive(false);
+        return true;
     }
 
     void SetPlotColor(Color c)

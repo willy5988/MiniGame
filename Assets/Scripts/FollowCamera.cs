@@ -3,30 +3,25 @@ using UnityEngine;
 public class FollowCamera : MonoBehaviour
 {
     public Transform target;
-    public Vector3 offset = new Vector3(0, 8, -10);
-
-    [Header("縮放")]
-    public float zoomSpeed = 2f;
-    public float minZoom = 4f;
-    public float maxZoom = 20f;
-
-    private float currentZoom = 8f;
-
-    void Start()
-    {
-        currentZoom = offset.magnitude;
-    }
+    public float distance = 8f;
+    public float height = 4f;
+    public float zoomSpeed = 5f;
+    public float minDist = 3f;
+    public float maxDist = 20f;
+    public float rotateSmooth = 8f;
 
     void LateUpdate()
     {
         if (target == null) return;
 
-        // 滾輪縮放
         float scroll = Input.GetAxis("Mouse ScrollWheel");
-        currentZoom = Mathf.Clamp(currentZoom - scroll * zoomSpeed * 10f, minZoom, maxZoom);
+        distance = Mathf.Clamp(distance - scroll * zoomSpeed, minDist, maxDist);
 
-        Vector3 dir = offset.normalized;
-        transform.position = target.position + dir * currentZoom;
-        transform.LookAt(target.position + Vector3.up * 1.5f);
+        Vector3 desiredPos = target.position
+            - target.forward * distance
+            + Vector3.up * height;
+
+        transform.position = Vector3.Lerp(transform.position, desiredPos, Time.deltaTime * rotateSmooth);
+        transform.LookAt(target.position + Vector3.up * 1.2f);
     }
 }

@@ -5,52 +5,51 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
 
-    public int coins = 0;
+    public int coins = 100; // 初始給100方便測試
     public Text coinText;
-    public Text cropInfoText; // 顯示當前選擇的作物
+    public Text cropInfoText;
+    public Text warningText;
 
-    void Awake()
-    {
-        instance = this;
-    }
+    private float warningTimer = 0f;
+    private const float warningDuration = 1.5f;
+
+    void Awake() { instance = this; }
 
     void Start()
     {
         UpdateUI();
+        if (warningText != null) warningText.text = "";
     }
 
     void Update()
     {
-        // 動態顯示滑鼠下方農地的選擇作物
-        if (cropInfoText != null)
+        if (warningTimer > 0f)
         {
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            RaycastHit hit;
-            if (Physics.Raycast(ray, out hit, 100f))
-            {
-                FarmPlot fp = hit.collider.GetComponent<FarmPlot>();
-                if (fp != null && fp.state == FarmPlot.CropState.Empty
-                    && fp.cropTypes != null && fp.cropTypes.Length > 0)
-                {
-                    cropInfoText.text = "[Z切換] " + fp.cropTypes[fp.selectedCrop].cropName
-                        + "  +" + fp.cropTypes[fp.selectedCrop].coinReward + "金幣"
-                        + "  " + fp.cropTypes[fp.selectedCrop].growTime + "秒";
-                    return;
-                }
-            }
-            cropInfoText.text = "";
+            warningTimer -= Time.deltaTime;
+            if (warningTimer <= 0f && warningText != null)
+                warningText.text = "";
         }
     }
 
-    public void AddCoins(int amount)
+    public void AddCoins(int amount) { coins += amount; UpdateUI(); }
+
+    public bool CanAfford(int cost) { return coins >= cost; }
+
+    public bool SpendCoins(int amount)
     {
-        coins += amount;
+        if (coins < amount) { ShowWarning("金幣不足！"); return false; }
+        coins -= amount;
         UpdateUI();
+        return true;
+    }
+
+    public void ShowWarning(string msg)
+    {
+        if (warningText != null) { warningText.text = msg; warningTimer = warningDuration; }
     }
 
     void UpdateUI()
     {
-        if (coinText != null)
-            coinText.text = "Coins: " + coins;
+        if (coinText != null) coinText.text = "Coins: " + coins;
     }
 }
