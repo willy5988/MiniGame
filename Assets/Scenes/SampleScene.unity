@@ -127,7 +127,12 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1206907809197363769, guid: a04e4989168735740bd75cb4e92499e9, type: 3}
   m_PrefabInstance: {fileID: 800594047869427543}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &139318397
+--- !u!4 &139318400 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7129162310618546804, guid: a04e4989168735740bd75cb4e92499e9, type: 3}
+  m_PrefabInstance: {fileID: 800594047869427543}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &139318403
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -136,17 +141,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 139318396}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 452d72b4f87804343b2c516864c3c9b3, type: 3}
+  m_Script: {fileID: 11500000, guid: 241dcf06d3bc62146ab9d2b5583d23d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 5
-  rotateSpeed: 100
-  rb: {fileID: 0}
---- !u!4 &139318400 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7129162310618546804, guid: a04e4989168735740bd75cb4e92499e9, type: 3}
-  m_PrefabInstance: {fileID: 800594047869427543}
-  m_PrefabAsset: {fileID: 0}
+  rotateSpeed: 200
+  jumpForce: 5
 --- !u!1 &321798131
 GameObject:
   m_ObjectHideFlags: 0
@@ -562,6 +562,11 @@ MonoBehaviour:
   buildingCosts: 1400000023000000
   buildIndex: 0
   previewMaterial: {fileID: 2100000, guid: b2568d658e710f74d91bb949c122e000, type: 2}
+  cam: {fileID: 0}
+  groundMask:
+    m_Bits: 0
+  previewObj: {fileID: 0}
+  previewMatInst: {fileID: 0}
 --- !u!1 &963194225
 GameObject:
   m_ObjectHideFlags: 0
@@ -1000,7 +1005,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1206907809197363769, guid: a04e4989168735740bd75cb4e92499e9, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 139318397}
+      addedObject: {fileID: 139318403}
   m_SourcePrefab: {fileID: 100100000, guid: a04e4989168735740bd75cb4e92499e9, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
