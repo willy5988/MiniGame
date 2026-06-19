@@ -5,7 +5,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
 
-    public int coins = 100; // 初始給100方便測試
+    public int coins = 100; // 初始金幣改為 100
     public Text coinText;
     public Text cropInfoText;
     public Text warningText;
@@ -19,6 +19,7 @@ public class GameManager : MonoBehaviour
     {
         UpdateUI();
         if (warningText != null) warningText.text = "";
+        if (cropInfoText != null) cropInfoText.gameObject.SetActive(false);
     }
 
     void Update()

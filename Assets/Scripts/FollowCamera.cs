@@ -7,7 +7,7 @@ public class FollowCamera : MonoBehaviour
     public float height = 4f;
     public float zoomSpeed = 5f;
     public float minDist = 3f;
-    public float maxDist = 20f;
+    public float maxDist = 200f;
     public float rotateSmooth = 8f;
 
     void LateUpdate()
