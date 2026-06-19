@@ -54,6 +54,7 @@ public class GridBuilder : MonoBehaviour
         CreatePreview();
         SetupTools();
         CreateHotbarUI();
+        GenerateDefaultGreenhousePlots(); // 新增：預先生成溫室內 4x4 農田與石板走道
     }
 
     void SetupTools()
@@ -363,63 +364,18 @@ public class GridBuilder : MonoBehaviour
 
     void AddHouseVisuals(GameObject parent, int typeIndex, Material wallMat, Material roofMat, Material doorMat, Material windowMat)
     {
-        if (typeIndex == 0) // 小木屋
-        {
-            // 房屋主體 (牆面，4x4大小，高度3f)
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 1.5f, 0f), new Vector3(4f, 3f, 4f), parent.transform, wallMat);
-            
-            // 人字形屋頂 (等比例雙斜面板)
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-1.1f, 3.58f, 0f), Quaternion.Euler(0f, 0f, 30f), new Vector3(2.4f, 0.2f, 4.6f), parent.transform, roofMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(1.1f, 3.58f, 0f), Quaternion.Euler(0f, 0f, -30f), new Vector3(2.4f, 0.2f, 4.6f), parent.transform, roofMat);
-            
-            // 門 (面朝 +Z 方向，稍微往前突出 2.01f)
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 1f, 2.01f), new Vector3(1.2f, 2f, 0.05f), parent.transform, doorMat);
-            
-            // 窗戶 (左右兩側外牆)
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-2.01f, 1.8f, 0f), new Vector3(0.05f, 1f, 1f), parent.transform, windowMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(2.01f, 1.8f, 0f), new Vector3(0.05f, 1f, 1f), parent.transform, windowMat);
-        }
-        else if (typeIndex == 1) // 現代別墅
-        {
-            // 1樓牆面
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 1.1f, 0f), new Vector3(4f, 2.2f, 4f), parent.transform, wallMat);
-            // 2樓牆面
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 3.3f, 0f), new Vector3(4f, 2.2f, 4f), parent.transform, wallMat);
-            // 樓層分隔裝飾線
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 2.2f, 0f), new Vector3(4.1f, 0.15f, 4.1f), parent.transform, doorMat);
-            // 平頂屋頂
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 4.45f, 0f), new Vector3(4.3f, 0.15f, 4.3f), parent.transform, roofMat);
-            // 現代大門
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-1f, 1f, 2.01f), new Vector3(1.1f, 2f, 0.05f), parent.transform, doorMat);
-            // 落地大窗戶 (前側)
-            CreateChildPart(PrimitiveType.Cube, new Vector3(1f, 2.2f, 2.01f), new Vector3(1.5f, 3.2f, 0.05f), parent.transform, windowMat);
-            // 側面大窗戶
-            CreateChildPart(PrimitiveType.Cube, new Vector3(2.01f, 2.2f, 0f), new Vector3(0.05f, 2.5f, 2f), parent.transform, windowMat);
-        }
-        else // 紅頂穀倉
-        {
-            // 穀倉牆面
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 1.25f, 0f), new Vector3(4f, 2.5f, 4f), parent.transform, wallMat);
-            // 穀倉拱形屋頂
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 3.6f, 0f), new Vector3(2.2f, 0.2f, 4.4f), parent.transform, roofMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-1.4f, 3.1f, 0f), Quaternion.Euler(0f, 0f, 45f), new Vector3(1.8f, 0.2f, 4.4f), parent.transform, roofMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(1.4f, 3.1f, 0f), Quaternion.Euler(0f, 0f, -45f), new Vector3(1.8f, 0.2f, 4.4f), parent.transform, roofMat);
-            
-            // 穀倉大門
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 1f, 2.01f), new Vector3(2.2f, 2f, 0.05f), parent.transform, doorMat);
-            // X 支架
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-0.5f, 1f, 2.04f), Quaternion.Euler(0f, 0f, 30f), new Vector3(0.1f, 2.2f, 0.02f), parent.transform, wallMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(-0.5f, 1f, 2.04f), Quaternion.Euler(0f, 0f, -30f), new Vector3(0.1f, 2.2f, 0.02f), parent.transform, wallMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0.5f, 1f, 2.04f), Quaternion.Euler(0f, 0f, 30f), new Vector3(0.1f, 2.2f, 0.02f), parent.transform, wallMat);
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0.5f, 1f, 2.04f), Quaternion.Euler(0f, 0f, -30f), new Vector3(0.1f, 2.2f, 0.02f), parent.transform, wallMat);
-            
-            // 閣樓小氣窗
-            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 2.8f, 2.01f), new Vector3(0.6f, 0.6f, 0.05f), parent.transform, windowMat);
-        }
+        HouseBuilder.BuildCozyHouse(parent, typeIndex, wallMat, roofMat, doorMat, windowMat);
     }
 
     void AddRoundedSquareVisuals(GameObject parent, Material mat)
     {
+        // 優化大量生成之農田視覺，改用單個 Cube 以免造成嚴重卡頓 (共減少 43200 個子物件)
+        if (parent.name == "FarmPlot")
+        {
+            CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), new Vector3(0.95f, 0.9f, 0.95f), parent.transform, mat);
+            return;
+        }
+
         // === 1. 下半部分 (Y: -0.5 到 0.3) ===
         CreateChildPart(PrimitiveType.Cube, new Vector3(0f, -0.1f, 0f), new Vector3(0.8f, 0.8f, 0.8f), parent.transform, mat);
         
@@ -549,8 +505,10 @@ public class GridBuilder : MonoBehaviour
             UpdateToolVisibility();
         }
 
-        // Raycast
-        Vector3 screenPos = Input.mousePosition;
+        // Raycast (如果為走路模式，則從螢幕正中心發射射線；種田模式則使用滑鼠游標位置)
+        Vector3 screenPos = GameManager.isWalkingMode 
+            ? new Vector3(Screen.width / 2f, Screen.height / 2f, 0f) 
+            : Input.mousePosition;
         Ray ray = cam.ScreenPointToRay(screenPos);
 
         bool didHit = Physics.Raycast(ray, out RaycastHit info, 200f);
@@ -909,7 +867,7 @@ public class GridBuilder : MonoBehaviour
         AddHouseVisuals(go, selectedHouseIndex, wallMat, roofMat, doorMat, windowMat);
     }
 
-    void CreateFarmPlot(Vector3 pos, Vector3 normal)
+    GameObject CreateFarmPlot(Vector3 pos, Vector3 normal)
     {
         GameObject go = new GameObject("FarmPlot");
         go.transform.position = pos;
@@ -936,6 +894,77 @@ public class GridBuilder : MonoBehaviour
         FarmPlot fp = go.AddComponent<FarmPlot>();
         fp.plotMaterial = mat;
         fp.cropVisual = crop;
+
+        return go;
+    }
+
+    void GenerateDefaultGreenhousePlots()
+    {
+        // 1. 建立鋪石走道材質
+        Material pathMat = new Material(Shader.Find("Standard"));
+        pathMat.color = new Color(0.48f, 0.48f, 0.5f); // 灰石色
+        pathMat.SetFloat("_Glossiness", 0f);
+
+        GameObject pathsRoot = new GameObject("GreenhouseWalkways");
+        pathsRoot.transform.position = Vector3.zero;
+
+        // 2. 建立主走道 (X = 0f，Z = -40f 到 40f，連接前後大門，寬 5.0f 完美契合大門)
+        GameObject centerVertPath = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(centerVertPath.GetComponent<Collider>());
+        centerVertPath.name = "Walkway_CenterVert";
+        centerVertPath.transform.parent = pathsRoot.transform;
+        centerVertPath.transform.position = new Vector3(0f, 0.01f, 0f);
+        centerVertPath.transform.localScale = new Vector3(5.0f, 0.02f, 80f);
+        centerVertPath.GetComponent<MeshRenderer>().material = pathMat;
+
+        // 3. 建立網格間跨線走道 (X = -20f, X = 20f 縱向走道；及 Z = -20f, Z = 0f, Z = 20f 橫向走道)
+        // 縱向側走道 (寬度 5.0f)
+        float[] vertXs = { -20f, 20f };
+        foreach (float vx in vertXs)
+        {
+            GameObject vertPath = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(vertPath.GetComponent<Collider>());
+            vertPath.name = "Walkway_SideVert_" + vx;
+            vertPath.transform.parent = pathsRoot.transform;
+            vertPath.transform.position = new Vector3(vx, 0.01f, 0f);
+            vertPath.transform.localScale = new Vector3(5.0f, 0.02f, 80f);
+            vertPath.GetComponent<MeshRenderer>().material = pathMat;
+        }
+
+        // 橫向跨線走道 (寬度 5.0f)
+        float[] horizZs = { -20f, 0f, 20f };
+        foreach (float hz in horizZs)
+        {
+            GameObject horizPath = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(horizPath.GetComponent<Collider>());
+            horizPath.name = "Walkway_Horiz_" + hz;
+            horizPath.transform.parent = pathsRoot.transform;
+            horizPath.transform.position = new Vector3(0f, 0.01f, hz);
+            horizPath.transform.localScale = new Vector3(80f, 0.02f, 5.0f);
+            horizPath.GetComponent<MeshRenderer>().material = pathMat;
+        }
+
+        // 4. 生成 4x4 的大農田象限，每個象限由 15x15 個 1x1 的小農地組成，並完美居中
+        float[] quadrantCenters = { -30f, -10f, 10f, 30f };
+        
+        int fieldPlotSize = 15;
+        int halfSize = fieldPlotSize / 2;
+
+        foreach (float qx in quadrantCenters)
+        {
+            foreach (float qz in quadrantCenters)
+            {
+                // 在每個 20x20 的區域中心生成 15x15 的小農田矩陣
+                for (int dx = -halfSize; dx <= halfSize; dx++)
+                {
+                    for (int dz = -halfSize; dz <= halfSize; dz++)
+                    {
+                        Vector3 plotPos = new Vector3(qx + dx, 0.05f, qz + dz);
+                        CreateFarmPlot(plotPos, Vector3.up);
+                    }
+                }
+            }
+        }
     }
 
     void OnDestroy()

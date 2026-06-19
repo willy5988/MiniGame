@@ -89,7 +89,15 @@ public class FarmPlot : MonoBehaviour
         CropType ct = cropTypes[selectedCrop];
         float t = Mathf.Clamp01(timer / ct.growTime);
         if (cropVisual != null)
-            cropVisual.transform.localScale = Vector3.Lerp(Vector3.one * 0.1f, ct.maxScale, t);
+        {
+            Vector3 targetLocal = Vector3.Lerp(Vector3.one * 0.1f, ct.maxScale, t);
+            Vector3 parentScale = transform.localScale;
+            cropVisual.transform.localScale = new Vector3(
+                (targetLocal.x / parentScale.x) * 1.5f, // 稍微放大 1.5 倍使大田地作物更顯眼
+                (targetLocal.y / parentScale.y) * 1.5f,
+                (targetLocal.z / parentScale.z) * 1.5f
+            );
+        }
         if (timer >= ct.growTime)
         {
             state = CropState.Ready;
@@ -110,7 +118,13 @@ public class FarmPlot : MonoBehaviour
         {
             GenerateCropVisuals(cropTypes[selectedCrop].cropShape);
             cropVisual.SetActive(true);
-            cropVisual.transform.localScale = Vector3.one * 0.1f;
+            
+            Vector3 parentScale = transform.localScale;
+            cropVisual.transform.localScale = new Vector3(
+                (0.1f / parentScale.x) * 1.5f,
+                (0.1f / parentScale.y) * 1.5f,
+                (0.1f / parentScale.z) * 1.5f
+            );
         }
         return true;
     }

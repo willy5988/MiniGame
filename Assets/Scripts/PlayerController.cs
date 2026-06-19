@@ -11,6 +11,7 @@ public class PlayerController : MonoBehaviour
     private Rigidbody rb;
     private bool jumpQueued = false;
     private int currentStyleIndex = 0;
+    private float yaw = 0f;
 
     void Start()
     {
@@ -21,12 +22,26 @@ public class PlayerController : MonoBehaviour
 
         // 套用預設造型 (農夫)
         ApplyStyle(0);
-    }
 
+        yaw = transform.eulerAngles.y;
+    }
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.Space) && IsGrounded())
             jumpQueued = true;
+
+        // 滑鼠水平旋轉 (Yaw)
+        if (GameManager.isWalkingMode)
+        {
+            float mouseX = Input.GetAxis("Mouse X") * rotateSpeed * 0.008f;
+            yaw += mouseX;
+            rb.rotation = Quaternion.Euler(0f, yaw, 0f);
+        }
+        else
+        {
+            // 在種田模式下，隨時同步 yaw 為當前的 transform.eulerAngles.y
+            yaw = transform.eulerAngles.y;
+        }
 
         // 按 C 鍵更換人物造型
         if (Input.GetKeyDown(KeyCode.C))
@@ -45,7 +60,10 @@ public class PlayerController : MonoBehaviour
             float xzSpeed = new Vector3(rb.velocity.x, 0, rb.velocity.z).magnitude;
             if (xzSpeed > 0.1f)
             {
-                bool isRunning = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && Mathf.Abs(Input.GetAxis("Vertical")) > 0.1f;
+                bool isMoving = GameManager.isWalkingMode 
+                    ? (Mathf.Abs(Input.GetAxis("Vertical")) > 0.1f || Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f)
+                    : Mathf.Abs(Input.GetAxis("Vertical")) > 0.1f;
+                bool isRunning = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && isMoving;
                 float swingSpeed = isRunning ? 18f : 10f;
                 float swingAngle = isRunning ? 40f : 30f;
                 float angle = Mathf.Sin(Time.time * swingSpeed) * swingAngle;
@@ -65,17 +83,31 @@ public class PlayerController : MonoBehaviour
         float v = Input.GetAxis("Vertical");
         float h = Input.GetAxis("Horizontal");
 
-        // 旋轉
-        Quaternion deltaRot = Quaternion.Euler(0, h * rotateSpeed * Time.fixedDeltaTime, 0);
-        rb.MoveRotation(rb.rotation * deltaRot);
-
-        // 判斷是否在跑步 (按住 Shift 鍵且有在前進/後退移動)
-        bool isRunning = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && Mathf.Abs(v) > 0.1f;
+        // 判斷是否在跑步 (按住 Shift 鍵且有在移動)
+        bool isMoving = GameManager.isWalkingMode 
+            ? (Mathf.Abs(v) > 0.1f || Mathf.Abs(h) > 0.1f)
+            : Mathf.Abs(v) > 0.1f;
+        
+        bool isRunning = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && isMoving;
         float currentSpeed = isRunning ? moveSpeed * runSpeedMultiplier : moveSpeed;
 
-        // 移動
-        Vector3 move = transform.forward * v * currentSpeed;
-        rb.velocity = new Vector3(move.x, rb.velocity.y, move.z);
+        if (GameManager.isWalkingMode)
+        {
+            // 走路模式：A/D 鍵左右橫移 (Strafe)，不進行鍵盤旋轉 (由滑鼠控制旋轉)
+            Vector3 move = (transform.forward * v + transform.right * h);
+            if (move.magnitude > 1f) move.Normalize(); // 避免斜向移動變快
+            move *= currentSpeed;
+            rb.velocity = new Vector3(move.x, rb.velocity.y, move.z);
+        }
+        else
+        {
+            // 種田模式：A/D 鍵旋轉人物 (左右轉)，W/S 鍵前後移動
+            Quaternion deltaRot = Quaternion.Euler(0, h * rotateSpeed * Time.fixedDeltaTime, 0);
+            rb.MoveRotation(rb.rotation * deltaRot);
+
+            Vector3 move = transform.forward * v * currentSpeed;
+            rb.velocity = new Vector3(move.x, rb.velocity.y, move.z);
+        }
 
         // 跳躍
         if (jumpQueued)
