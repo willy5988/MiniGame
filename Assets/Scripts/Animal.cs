@@ -192,6 +192,11 @@ public class Animal : MonoBehaviour
                 UpdateScale();
                 GameManager.instance.ShowWarning(string.Format("餵食成功！你的小{0}長大成為成年{0}了！", animalName));
                 StartCoroutine(JumpAnimation(3));
+                
+                if (AchievementManager.instance != null)
+                {
+                    AchievementManager.instance.TrackProgress("animals_grown", 1);
+                }
             }
             else
             {
@@ -226,6 +231,11 @@ public class Animal : MonoBehaviour
                     
                     resourceCooldown = MaxCooldown;
                     StartCoroutine(JumpAnimation(2));
+
+                    if (AchievementManager.instance != null)
+                    {
+                        AchievementManager.instance.TrackProgress("animal_harvests", 1);
+                    }
                 }
                 else
                 {

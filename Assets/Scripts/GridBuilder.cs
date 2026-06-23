@@ -54,7 +54,15 @@ public class GridBuilder : MonoBehaviour
         CreatePreview();
         SetupTools();
         CreateHotbarUI();
-        GenerateDefaultGreenhousePlots(); // 新增：預先生成溫室內 4x4 農田與石板走道
+        
+        if (PlayerPrefs.HasKey("MiniGame_SaveFile"))
+        {
+            LoadGame();
+        }
+        else
+        {
+            GenerateDefaultGreenhousePlots(); // 新增：預先生成溫室內 4x4 農田與石板走道
+        }
     }
 
     void SetupTools()
@@ -421,6 +429,15 @@ public class GridBuilder : MonoBehaviour
 
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            SaveGame();
+        }
+        if (Input.GetKeyDown(KeyCode.L))
+        {
+            LoadGame();
+        }
+
         if (cam == null) cam = Camera.main;
         if (cam == null) return;
 
@@ -702,6 +719,11 @@ public class GridBuilder : MonoBehaviour
                             Animal animal = animalGo.AddComponent<Animal>();
                             animal.Init((Animal.AnimalType)selectedAnimalIndex);
                             TriggerSwing();
+
+                            if (AchievementManager.instance != null)
+                            {
+                                AchievementManager.instance.TrackProgress("animals_bought", 1);
+                            }
                         }
                     }
                 }
@@ -788,7 +810,7 @@ public class GridBuilder : MonoBehaviour
         return false;
     }
 
-    void CreateFence(Vector3 pos, Vector3 normal, float rotationAngle)
+    GameObject CreateFence(Vector3 pos, Vector3 normal, float rotationAngle)
     {
         GameObject go = new GameObject("Fence");
         go.transform.position = pos;
@@ -803,6 +825,7 @@ public class GridBuilder : MonoBehaviour
         woodMat.SetFloat("_Glossiness", 0f);
 
         AddFenceVisuals(go, woodMat);
+        return go;
     }
 
     void AddFenceVisuals(GameObject parent, Material woodMat)
@@ -816,9 +839,9 @@ public class GridBuilder : MonoBehaviour
         CreateChildPart(PrimitiveType.Cube, new Vector3(0f, 0.35f, 0f), new Vector3(1f, 0.08f, 0.08f), parent.transform, woodMat);
     }
 
-    void CreateHouse(Vector3 pos, Vector3 normal)
+    GameObject CreateHouse(Vector3 pos, Vector3 normal)
     {
-        GameObject go = new GameObject("House");
+        GameObject go = new GameObject("House_" + selectedHouseIndex);
         go.transform.position = pos;
         go.transform.rotation = Quaternion.FromToRotation(Vector3.up, normal);
 
@@ -865,6 +888,12 @@ public class GridBuilder : MonoBehaviour
         }
 
         AddHouseVisuals(go, selectedHouseIndex, wallMat, roofMat, doorMat, windowMat);
+
+        if (AchievementManager.instance != null)
+        {
+            AchievementManager.instance.TrackProgress("houses_built", 1);
+        }
+        return go;
     }
 
     GameObject CreateFarmPlot(Vector3 pos, Vector3 normal)
@@ -970,5 +999,281 @@ public class GridBuilder : MonoBehaviour
     void OnDestroy()
     {
         if (preview != null) Destroy(preview);
+    }
+
+    [System.Serializable]
+    public class SaveData
+    {
+        public int coins;
+        public float timeOfDay;
+        public int dayCount;
+        public int weather;
+        public System.Collections.Generic.List<PlotSaveData> plots = new System.Collections.Generic.List<PlotSaveData>();
+        public System.Collections.Generic.List<AnimalSaveData> animals = new System.Collections.Generic.List<AnimalSaveData>();
+        public System.Collections.Generic.List<StructureSaveData> structures = new System.Collections.Generic.List<StructureSaveData>();
+    }
+
+    [System.Serializable]
+    public class PlotSaveData
+    {
+        public float px, py, pz;
+        public float rx, ry, rz, rw;
+        public float sx, sy, sz;
+        public int cropState;
+        public int selectedCrop;
+        public bool isWatered;
+        public float timer;
+    }
+
+    [System.Serializable]
+    public class AnimalSaveData
+    {
+        public int animalType;
+        public bool isBaby;
+        public float px, py, pz;
+        public float rx, ry, rz, rw;
+    }
+
+    [System.Serializable]
+    public class StructureSaveData
+    {
+        public string type; // "Fence" or "House"
+        public int houseTypeIndex; // if house
+        public float px, py, pz;
+        public float rx, ry, rz, rw;
+        public float sx, sy, sz;
+    }
+
+    public void SaveGame()
+    {
+        SaveData data = new SaveData();
+
+        // 1. 金幣
+        if (GameManager.instance != null)
+        {
+            data.coins = GameManager.instance.coins;
+        }
+        else
+        {
+            data.coins = 100;
+        }
+
+        // 2. 時間與天氣
+        if (WeatherSystem.instance != null)
+        {
+            data.timeOfDay = WeatherSystem.instance.timeOfDay;
+            data.dayCount = WeatherSystem.instance.dayCount;
+            data.weather = (int)WeatherSystem.instance.currentWeather;
+        }
+
+        // 3. 儲存所有 FarmPlot 狀態
+        FarmPlot[] plots = GameObject.FindObjectsOfType<FarmPlot>();
+        foreach (var plot in plots)
+        {
+            if (plot.gameObject.name.Contains("Preview")) continue;
+            PlotSaveData pData = new PlotSaveData();
+            pData.px = plot.transform.position.x;
+            pData.py = plot.transform.position.y;
+            pData.pz = plot.transform.position.z;
+            pData.rx = plot.transform.rotation.x;
+            pData.ry = plot.transform.rotation.y;
+            pData.rz = plot.transform.rotation.z;
+            pData.rw = plot.transform.rotation.w;
+            pData.sx = plot.transform.localScale.x;
+            pData.sy = plot.transform.localScale.y;
+            pData.sz = plot.transform.localScale.z;
+            pData.cropState = (int)plot.state;
+            pData.selectedCrop = plot.selectedCrop;
+            pData.isWatered = plot.isWatered;
+            pData.timer = plot.timer;
+            data.plots.Add(pData);
+        }
+
+        // 4. 儲存所有動物狀態
+        Animal[] animals = GameObject.FindObjectsOfType<Animal>();
+        foreach (var animal in animals)
+        {
+            AnimalSaveData aData = new AnimalSaveData();
+            aData.animalType = (int)animal.type;
+            aData.isBaby = animal.isBaby;
+            aData.px = animal.transform.position.x;
+            aData.py = animal.transform.position.y;
+            aData.pz = animal.transform.position.z;
+            aData.rx = animal.transform.rotation.x;
+            aData.ry = animal.transform.rotation.y;
+            aData.rz = animal.transform.rotation.z;
+            aData.rw = animal.transform.rotation.w;
+            data.animals.Add(aData);
+        }
+
+        // 5. 儲存建築 (Fences & Houses)
+        foreach (var go in GameObject.FindObjectsOfType<GameObject>())
+        {
+            if (go.name == "Fence")
+            {
+                StructureSaveData sData = new StructureSaveData();
+                sData.type = "Fence";
+                sData.px = go.transform.position.x;
+                sData.py = go.transform.position.y;
+                sData.pz = go.transform.position.z;
+                sData.rx = go.transform.rotation.x;
+                sData.ry = go.transform.rotation.y;
+                sData.rz = go.transform.rotation.z;
+                sData.rw = go.transform.rotation.w;
+                sData.sx = go.transform.localScale.x;
+                sData.sy = go.transform.localScale.y;
+                sData.sz = go.transform.localScale.z;
+                data.structures.Add(sData);
+            }
+            else if (go.name.StartsWith("House"))
+            {
+                StructureSaveData sData = new StructureSaveData();
+                sData.type = "House";
+                sData.houseTypeIndex = 0;
+                if (go.name.Contains("_"))
+                {
+                    int.TryParse(go.name.Split('_')[1], out sData.houseTypeIndex);
+                }
+                sData.px = go.transform.position.x;
+                sData.py = go.transform.position.y;
+                sData.pz = go.transform.position.z;
+                sData.rx = go.transform.rotation.x;
+                sData.ry = go.transform.rotation.y;
+                sData.rz = go.transform.rotation.z;
+                sData.rw = go.transform.rotation.w;
+                sData.sx = go.transform.localScale.x;
+                sData.sy = go.transform.localScale.y;
+                sData.sz = go.transform.localScale.z;
+                data.structures.Add(sData);
+            }
+        }
+
+        string json = JsonUtility.ToJson(data);
+        PlayerPrefs.SetString("MiniGame_SaveFile", json);
+        PlayerPrefs.Save();
+
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.ShowWarning("遊戲存檔成功！(已儲存金幣、作物、動物與建築)");
+        }
+        Debug.Log("[SaveSystem] Game saved successfully!");
+    }
+
+    public void LoadGame()
+    {
+        if (!PlayerPrefs.HasKey("MiniGame_SaveFile"))
+        {
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.ShowWarning("無可用的存檔資料！");
+            }
+            return;
+        }
+
+        string json = PlayerPrefs.GetString("MiniGame_SaveFile");
+        SaveData data = JsonUtility.FromJson<SaveData>(json);
+
+        // 1. 金幣
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.coins = data.coins;
+            GameManager.instance.AddCoins(0); // 觸發 UI 更新
+        }
+
+        // 2. 時間與氣候
+        if (WeatherSystem.instance != null)
+        {
+            WeatherSystem.instance.timeOfDay = data.timeOfDay;
+            WeatherSystem.instance.dayCount = data.dayCount;
+            WeatherSystem.instance.SetWeather((WeatherSystem.Weather)data.weather);
+        }
+
+        // 3. 清理場景中現有動態物件避免重疊
+        FarmPlot[] existingPlots = GameObject.FindObjectsOfType<FarmPlot>();
+        foreach (var plot in existingPlots)
+        {
+            if (!plot.gameObject.name.Contains("Preview"))
+            {
+                Destroy(plot.gameObject);
+            }
+        }
+
+        Animal[] existingAnimals = GameObject.FindObjectsOfType<Animal>();
+        foreach (var animal in existingAnimals)
+        {
+            Destroy(animal.gameObject);
+        }
+
+        foreach (var go in GameObject.FindObjectsOfType<GameObject>())
+        {
+            if (go.name == "Fence" || go.name.StartsWith("House"))
+            {
+                Destroy(go);
+            }
+        }
+
+        // 4. 重建 FarmPlots
+        foreach (var pData in data.plots)
+        {
+            GameObject plotGo = CreateFarmPlot(new Vector3(pData.px, pData.py, pData.pz), Vector3.up);
+            plotGo.transform.position = new Vector3(pData.px, pData.py, pData.pz);
+            plotGo.transform.rotation = new Quaternion(pData.rx, pData.ry, pData.rz, pData.rw);
+            plotGo.transform.localScale = new Vector3(pData.sx, pData.sy, pData.sz);
+
+            FarmPlot plot = plotGo.GetComponent<FarmPlot>();
+            if (plot != null)
+            {
+                plot.LoadPlotState((FarmPlot.CropState)pData.cropState, pData.selectedCrop, pData.isWatered, pData.timer);
+            }
+        }
+
+        // 5. 重建動物
+        foreach (var aData in data.animals)
+        {
+            GameObject animalGo = new GameObject("Animal_" + Animal.DefaultAnimalInfos[aData.animalType].animalName);
+            animalGo.transform.position = new Vector3(aData.px, aData.py, aData.pz);
+            animalGo.transform.rotation = new Quaternion(aData.rx, aData.ry, aData.rz, aData.rw);
+            
+            Animal animal = animalGo.AddComponent<Animal>();
+            animal.type = (Animal.AnimalType)aData.animalType;
+            animal.isBaby = aData.isBaby;
+        }
+
+        // 6. 重建建築 (Fences & Houses)
+        foreach (var sData in data.structures)
+        {
+            if (sData.type == "Fence")
+            {
+                GameObject fenceGo = CreateFence(new Vector3(sData.px, sData.py, sData.pz), Vector3.up, 0f);
+                if (fenceGo != null)
+                {
+                    fenceGo.transform.rotation = new Quaternion(sData.rx, sData.ry, sData.rz, sData.rw);
+                    fenceGo.transform.localScale = new Vector3(sData.sx, sData.sy, sData.sz);
+                }
+            }
+            else if (sData.type == "House")
+            {
+                int oldIndex = selectedHouseIndex;
+                selectedHouseIndex = sData.houseTypeIndex;
+                GameObject houseGo = CreateHouse(new Vector3(sData.px, sData.py, sData.pz), Vector3.up);
+                if (houseGo != null)
+                {
+                    houseGo.transform.rotation = new Quaternion(sData.rx, sData.ry, sData.rz, sData.rw);
+                    houseGo.transform.localScale = new Vector3(sData.sx, sData.sy, sData.sz);
+                }
+                selectedHouseIndex = oldIndex;
+            }
+        }
+
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.ShowWarning("存檔已載入！");
+        }
+        Debug.Log("[SaveSystem] Game loaded successfully!");
+    }
+
+    void OnApplicationQuit()
+    {
+        SaveGame();
     }
 }

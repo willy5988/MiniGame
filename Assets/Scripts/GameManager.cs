@@ -3,7 +3,23 @@ using UnityEngine.UI;
 
 public class GameManager : MonoBehaviour
 {
-    public static GameManager instance;
+    private static GameManager _instance;
+    public static GameManager instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = GameObject.FindObjectOfType<GameManager>();
+                if (_instance == null)
+                {
+                    GameObject go = GameObject.Find("GameManager");
+                    if (go != null) _instance = go.GetComponent<GameManager>();
+                }
+            }
+            return _instance;
+        }
+    }
 
     public int coins = 100; // 初始金幣改為 100
     public Text coinText;
@@ -16,7 +32,15 @@ public class GameManager : MonoBehaviour
     private float warningTimer = 0f;
     private const float warningDuration = 1.5f;
 
-    void Awake() { instance = this; }
+    void Awake() 
+    { 
+        _instance = this; 
+        if (AchievementManager.instance == null)
+        {
+            GameObject achGo = new GameObject("AchievementManager");
+            achGo.AddComponent<AchievementManager>();
+        }
+    }
 
     void Start()
     {
@@ -97,7 +121,15 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void AddCoins(int amount) { coins += amount; UpdateUI(); }
+    public void AddCoins(int amount) 
+    { 
+        coins += amount; 
+        UpdateUI(); 
+        if (AchievementManager.instance != null)
+        {
+            AchievementManager.instance.TrackProgress("coins_earned", amount);
+        }
+    }
 
     public bool CanAfford(int cost) { return coins >= cost; }
 
@@ -106,6 +138,10 @@ public class GameManager : MonoBehaviour
         if (coins < amount) { ShowWarning("金幣不足！"); return false; }
         coins -= amount;
         UpdateUI();
+        if (AchievementManager.instance != null)
+        {
+            AchievementManager.instance.TrackProgress("coins_spent", amount);
+        }
         return true;
     }
 

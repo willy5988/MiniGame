@@ -35,7 +35,7 @@ public class FarmPlot : MonoBehaviour
     public GameObject cropVisual;
     public bool isWatered = false;
 
-    private float timer = 0f;
+    public float timer = 0f;
     public Material plotMaterial;
 
     private static readonly Color ColEmpty   = new Color(0.55f, 0.27f, 0.07f);
@@ -126,6 +126,12 @@ public class FarmPlot : MonoBehaviour
                 (0.1f / parentScale.z) * 1.5f
             );
         }
+
+        if (AchievementManager.instance != null)
+        {
+            AchievementManager.instance.TrackProgress("crops_planted", 1);
+        }
+
         return true;
     }
 
@@ -155,6 +161,12 @@ public class FarmPlot : MonoBehaviour
             }
             cropVisual.SetActive(false);
         }
+
+        if (AchievementManager.instance != null)
+        {
+            AchievementManager.instance.TrackProgress("crops_harvested", 1);
+        }
+
         return true;
     }
 
@@ -339,5 +351,47 @@ public class FarmPlot : MonoBehaviour
         mat.color = color;
         mat.SetFloat("_Glossiness", 0f);
         go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+    }
+
+    public void LoadPlotState(CropState cropState, int cropIdx, bool watered, float growTimer)
+    {
+        selectedCrop = cropIdx;
+        state = cropState;
+        timer = growTimer;
+        isWatered = watered;
+
+        if (state == CropState.Growing || state == CropState.Ready)
+        {
+            if (cropVisual != null)
+            {
+                GenerateCropVisuals(cropTypes[selectedCrop].cropShape);
+                cropVisual.SetActive(true);
+                
+                float t = Mathf.Clamp01(timer / cropTypes[selectedCrop].growTime);
+                Vector3 targetLocal = Vector3.Lerp(Vector3.one * 0.1f, cropTypes[selectedCrop].maxScale, t);
+                Vector3 parentScale = transform.localScale;
+                cropVisual.transform.localScale = new Vector3(
+                    (targetLocal.x / parentScale.x) * 1.5f,
+                    (targetLocal.y / parentScale.y) * 1.5f,
+                    (targetLocal.z / parentScale.z) * 1.5f
+                );
+            }
+        }
+        else
+        {
+            if (cropVisual != null)
+            {
+                cropVisual.SetActive(false);
+            }
+        }
+
+        if (isWatered)
+        {
+            SetPlotColor(ColWatered);
+        }
+        else
+        {
+            SetPlotColor(ColEmpty);
+        }
     }
 }

@@ -3,20 +3,45 @@ using UnityEngine.UI;
 
 public class WeatherSystem : MonoBehaviour
 {
-    public static WeatherSystem instance;
+    private static WeatherSystem _instance;
+    public static WeatherSystem instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = GameObject.FindObjectOfType<WeatherSystem>();
+                if (_instance == null)
+                {
+                    GameObject go = GameObject.Find("GameManager");
+                    if (go != null) _instance = go.GetComponent<WeatherSystem>();
+                }
+            }
+            return _instance;
+        }
+    }
 
     public enum Weather { Sunny, Cloudy, Rainy, Snowy }
     public Weather currentWeather = Weather.Sunny;
 
     void Awake()
     {
-        instance = this;
+        _instance = this;
     }
 
     [Header("時間與光照")]
     public float timeOfDay = 8f; // 預設早上 8 點開始
-    public float daySpeed = 0.04f; // 時間前進速度 (每秒過幾分鐘)
+    public float daySpeed = 0.005f; // 預設時間速度為較慢的 0.005f (80分鐘一天)
     
+    public int dayCount
+    {
+        get { return PlayerPrefs.GetInt("WeatherSystem_DayCount", 1); }
+        set { PlayerPrefs.SetInt("WeatherSystem_DayCount", value); }
+    }
+
+    private int timeSpeedMode = 1; // 0 = 極慢, 1 = 慢 (預設), 2 = 中, 3 = 停
+    private Text timeSpeedBtnText;
+
     private Light sunLight;
     private ParticleSystem rainParticles;
     private ParticleSystem snowParticles;
@@ -28,6 +53,9 @@ public class WeatherSystem : MonoBehaviour
 
     void Start()
     {
+        daySpeed = 0.005f; // 慢 (80分鐘一天)
+        timeSpeedMode = 1; // 慢 (預設)
+
         // 尋找場景中的 Directional Light
         Light[] lights = FindObjectsOfType<Light>();
         foreach (var l in lights)
@@ -178,14 +206,14 @@ public class WeatherSystem : MonoBehaviour
         panelRt.anchorMax = new Vector2(0.5f, 1f);
         panelRt.pivot = new Vector2(0.5f, 1f);
         panelRt.anchoredPosition = new Vector2(0f, -50f);
-        panelRt.sizeDelta = new Vector2(600f, 40f);
+        panelRt.sizeDelta = new Vector2(660f, 40f); // 調整寬度以容納六個按鈕
 
         // 背景
         Image panelImg = panelGo.AddComponent<Image>();
         panelImg.color = new Color(0f, 0f, 0f, 0.4f);
 
-        // 建立五個按鈕：晴天、陰天、雨天、下雪、時間快進
-        string[] btnLabels = { "晴天", "陰天", "雨天", "下雪", "切換早晚" };
+        // 建立六個按鈕：晴天、陰天、雨天、下雪、時間流速、切換早晚
+        string[] btnLabels = { "晴天", "陰天", "雨天", "下雪", "流速: 慢", "切換早晚" };
         for (int i = 0; i < btnLabels.Length; i++)
         {
             int index = i;
@@ -196,7 +224,7 @@ public class WeatherSystem : MonoBehaviour
             btnRt.anchorMin = new Vector2(0.5f, 0.5f);
             btnRt.anchorMax = new Vector2(0.5f, 0.5f);
             btnRt.pivot = new Vector2(0.5f, 0.5f);
-            btnRt.anchoredPosition = new Vector2(-220f + i * 110f, 0f);
+            btnRt.anchoredPosition = new Vector2(-275f + i * 110f, 0f); // 間距 110f
             btnRt.sizeDelta = new Vector2(100f, 30f);
 
             Image btnImg = btnGo.AddComponent<Image>();
@@ -217,6 +245,12 @@ public class WeatherSystem : MonoBehaviour
             btnTxt.alignment = TextAnchor.MiddleCenter;
             btnTxt.text = btnLabels[i];
 
+            if (index == 4)
+            {
+                timeSpeedBtnText = btnTxt;
+                UpdateTimeSpeedButtonText();
+            }
+
             // 綁定事件
             btn.onClick.AddListener(() => OnButtonClick(index));
         }
@@ -228,7 +262,45 @@ public class WeatherSystem : MonoBehaviour
         else if (index == 1) SetWeather(Weather.Cloudy);
         else if (index == 2) SetWeather(Weather.Rainy);
         else if (index == 3) SetWeather(Weather.Snowy);
-        else if (index == 4) ToggleTimeOfDay();
+        else if (index == 4) CycleTimeSpeed();
+        else if (index == 5) ToggleTimeOfDay();
+    }
+
+    void CycleTimeSpeed()
+    {
+        timeSpeedMode = (timeSpeedMode + 1) % 4;
+        switch (timeSpeedMode)
+        {
+            case 0:
+                daySpeed = 0.0015f; // 極慢
+                if (GameManager.instance != null) GameManager.instance.ShowWarning("時間流動：極慢 (266分鐘一天)");
+                break;
+            case 1:
+                daySpeed = 0.005f; // 慢
+                if (GameManager.instance != null) GameManager.instance.ShowWarning("時間流動：慢 (80分鐘一天)");
+                break;
+            case 2:
+                daySpeed = 0.015f; // 中
+                if (GameManager.instance != null) GameManager.instance.ShowWarning("時間流動：中 (26分鐘一天)");
+                break;
+            case 3:
+                daySpeed = 0f; // 暫停
+                if (GameManager.instance != null) GameManager.instance.ShowWarning("時間已暫停");
+                break;
+        }
+        UpdateTimeSpeedButtonText();
+    }
+
+    void UpdateTimeSpeedButtonText()
+    {
+        if (timeSpeedBtnText != null)
+        {
+            string speedName = "慢";
+            if (timeSpeedMode == 0) speedName = "極慢";
+            else if (timeSpeedMode == 2) speedName = "中";
+            else if (timeSpeedMode == 3) speedName = "停";
+            timeSpeedBtnText.text = "流速: " + speedName;
+        }
     }
 
     void ToggleTimeOfDay()
@@ -290,7 +362,19 @@ public class WeatherSystem : MonoBehaviour
     {
         // 1. 自動時間輪替 (24小時循環)
         timeOfDay += Time.deltaTime * daySpeed;
-        if (timeOfDay >= 24f) timeOfDay = 0f;
+        if (timeOfDay >= 24f)
+        {
+            timeOfDay = 0f;
+            dayCount++;
+            if (GameManager.instance != null)
+            {
+                GameManager.instance.ShowWarning("新的一天開始了！目前為第 " + dayCount + " 天");
+            }
+            if (AchievementManager.instance != null)
+            {
+                AchievementManager.instance.TrackProgress("days_passed", 1);
+            }
+        }
 
         // 2. 太陽旋轉與日夜交替
         if (sunLight != null)
@@ -338,7 +422,7 @@ public class WeatherSystem : MonoBehaviour
             else if (currentWeather == Weather.Rainy) weatherStr = "雨天";
             else if (currentWeather == Weather.Snowy) weatherStr = "雪天";
 
-            weatherText.text = string.Format("天氣: {0}\n時間: {1:00}:{2:00}", weatherStr, hours, minutes);
+            weatherText.text = string.Format("天氣: {0}\n時間: {1:00}:{2:00} (天數: {3})", weatherStr, hours, minutes, dayCount);
         }
     }
 }
