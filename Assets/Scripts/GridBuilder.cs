@@ -657,6 +657,45 @@ public class GridBuilder : MonoBehaviour
             preview.SetActive(false);
         }
 
+        // 顯示作物資訊
+        if (isFarmPlot)
+        {
+            FarmPlot fp = info.collider.GetComponent<FarmPlot>();
+            if (fp != null && GameManager.instance != null && GameManager.instance.cropInfoText != null)
+            {
+                string infoStr = "";
+                if (fp.state == FarmPlot.CropState.Empty)
+                {
+                    infoStr = "空置的農地";
+                }
+                else
+                {
+                    var ct = fp.cropTypes[fp.selectedCrop];
+                    string waterStr = fp.isWatered ? "已澆水" : "缺水（停止生長）";
+                    string placeStr = fp.IsInsideGreenhouse() ? "【溫室加速中 x" + fp.greenhouseGrowthMultiplier + "】" : "【戶外一般】";
+                    
+                    if (fp.state == FarmPlot.CropState.Growing)
+                    {
+                        float percent = Mathf.Clamp01(fp.timer / ct.growTime) * 100f;
+                        infoStr = $"{ct.cropName} (生長中 {percent:F0}%) - {waterStr}\n{placeStr}";
+                    }
+                    else if (fp.state == FarmPlot.CropState.Ready)
+                    {
+                        infoStr = $"{ct.cropName} (已成熟，可收割！) - {placeStr}";
+                    }
+                }
+                GameManager.instance.cropInfoText.text = infoStr;
+                GameManager.instance.cropInfoText.gameObject.SetActive(true);
+            }
+        }
+        else
+        {
+            if (GameManager.instance != null && GameManager.instance.cropInfoText != null)
+            {
+                GameManager.instance.cropInfoText.gameObject.SetActive(false);
+            }
+        }
+
         // 點擊邏輯
         if (Input.GetMouseButtonDown(0))
         {

@@ -399,15 +399,49 @@ public class WeatherSystem : MonoBehaviour
             RenderSettings.ambientLight = Color.Lerp(new Color(0.2f, 0.2f, 0.25f), Color.white * (isDay ? 0.7f : 0.15f), currentSunIntensity);
         }
 
-        // 3. 讓雨滴/雪花粒子系統隨時跟隨玩家頭頂 (以節省渲染效能)
+        // 3. 讓雨滴/雪花粒子系統隨時跟隨玩家頭頂 (以節省渲染效能，若玩家在溫室內則關閉)
         if (rainParticles != null || snowParticles != null)
         {
             GameObject playerGo = GameObject.Find("BlockPlayer");
             if (playerGo != null)
             {
-                Vector3 targetPos = playerGo.transform.position + Vector3.up * 15f;
-                if (rainParticles != null) rainParticles.transform.position = targetPos;
-                if (snowParticles != null) snowParticles.transform.position = targetPos;
+                bool isPlayerInsideGreenhouse = IsPositionInsideGreenhouse(playerGo.transform.position);
+
+                if (isPlayerInsideGreenhouse)
+                {
+                    // 玩家在溫室內：暫停發射並清除已存在的雨雪粒子
+                    if (rainParticles != null && rainParticles.isPlaying)
+                    {
+                        rainParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                    if (snowParticles != null && snowParticles.isPlaying)
+                    {
+                        snowParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    }
+                }
+                else
+                {
+                    // 玩家在溫室外：正常根據天氣撥放粒子
+                    if (currentWeather == Weather.Rainy)
+                    {
+                        if (rainParticles != null && !rainParticles.isPlaying) rainParticles.Play();
+                        if (snowParticles != null && snowParticles.isPlaying) snowParticles.Stop();
+                    }
+                    else if (currentWeather == Weather.Snowy)
+                    {
+                        if (snowParticles != null && !snowParticles.isPlaying) snowParticles.Play();
+                        if (rainParticles != null && rainParticles.isPlaying) rainParticles.Stop();
+                    }
+                    else
+                    {
+                        if (rainParticles != null && rainParticles.isPlaying) rainParticles.Stop();
+                        if (snowParticles != null && snowParticles.isPlaying) snowParticles.Stop();
+                    }
+
+                    Vector3 targetPos = playerGo.transform.position + Vector3.up * 15f;
+                    if (rainParticles != null) rainParticles.transform.position = targetPos;
+                    if (snowParticles != null) snowParticles.transform.position = targetPos;
+                }
             }
         }
 
@@ -424,5 +458,17 @@ public class WeatherSystem : MonoBehaviour
 
             weatherText.text = string.Format("天氣: {0}\n時間: {1:00}:{2:00} (天數: {3})", weatherStr, hours, minutes, dayCount);
         }
+    }
+
+    public bool IsPositionInsideGreenhouse(Vector3 pos)
+    {
+        if (TerrainGenerator.instance == null) return false;
+
+        Vector3 center = TerrainGenerator.instance.greenhouseCenter;
+        float halfX = TerrainGenerator.instance.greenhouseSizeX / 2f;
+        float halfZ = TerrainGenerator.instance.greenhouseSizeZ / 2f;
+
+        return (pos.x >= center.x - halfX && pos.x <= center.x + halfX &&
+                pos.z >= center.z - halfZ && pos.z <= center.z + halfZ);
     }
 }

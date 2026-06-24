@@ -38,6 +38,10 @@ public class FarmPlot : MonoBehaviour
     public float timer = 0f;
     public Material plotMaterial;
 
+    [Header("溫室加速設定")]
+    [Tooltip("溫室內的作物生長速度倍率")]
+    public float greenhouseGrowthMultiplier = 2.0f;
+
     private static readonly Color ColEmpty   = new Color(0.55f, 0.27f, 0.07f);
     private static readonly Color ColGrowing = new Color(0.95f, 0.85f, 0.1f);
     private static readonly Color ColWatered = new Color(0.25f, 0.15f, 0.08f); // 潮濕深泥土色
@@ -71,12 +75,12 @@ public class FarmPlot : MonoBehaviour
     {
         if (state != CropState.Growing) return;
 
-        // 如果是雨天或雪天，自動視為已澆水，土壤也變濕潤色
+        // 如果是雨天或雪天，且作物「不在」溫室內，自動視為已澆水，土壤也變濕潤色
         if (WeatherSystem.instance != null && 
             (WeatherSystem.instance.currentWeather == WeatherSystem.Weather.Rainy || 
              WeatherSystem.instance.currentWeather == WeatherSystem.Weather.Snowy))
         {
-            if (!isWatered)
+            if (!isWatered && !IsInsideGreenhouse())
             {
                 isWatered = true;
                 SetPlotColor(ColWatered);
@@ -85,7 +89,13 @@ public class FarmPlot : MonoBehaviour
 
         if (!isWatered) return; // 沒有澆水就暫停生長
 
-        timer += Time.deltaTime;
+        float delta = Time.deltaTime;
+        if (IsInsideGreenhouse())
+        {
+            delta *= greenhouseGrowthMultiplier;
+        }
+        timer += delta;
+
         CropType ct = cropTypes[selectedCrop];
         float t = Mathf.Clamp01(timer / ct.growTime);
         if (cropVisual != null)
@@ -393,5 +403,19 @@ public class FarmPlot : MonoBehaviour
         {
             SetPlotColor(ColEmpty);
         }
+    }
+
+    public bool IsInsideGreenhouse()
+    {
+        if (TerrainGenerator.instance == null) return false;
+
+        Vector3 pos = transform.position;
+        Vector3 center = TerrainGenerator.instance.greenhouseCenter;
+        float halfX = TerrainGenerator.instance.greenhouseSizeX / 2f;
+        float halfZ = TerrainGenerator.instance.greenhouseSizeZ / 2f;
+
+        // 判斷作物的 X 與 Z 座標是否落在溫室範圍內
+        return (pos.x >= center.x - halfX && pos.x <= center.x + halfX &&
+                pos.z >= center.z - halfZ && pos.z <= center.z + halfZ);
     }
 }
